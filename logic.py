@@ -55,6 +55,7 @@ ERROS_ESPERADOS = (ErroOria, ErroBanco)
 
 @dataclass(frozen=True)
 class ResumoMes:
+    saldo_anterior: float
     entradas: float
     gastos: float
     investido: float
@@ -357,6 +358,7 @@ def calcular_resumo_mes(mes: int, ano: int) -> ResumoMes:
     O que ainda está agendado aparece à parte (a_receber, a_pagar, a_investir).
     """
     totais = database.totais_do_mes(mes, ano)
+    saldo_anterior = round(database.saldo_acumulado_antes_de(mes, ano), 2)
 
     def soma(categoria: str, efetivada: int) -> float:
         return totais.get((categoria, efetivada), 0.0)
@@ -365,10 +367,11 @@ def calcular_resumo_mes(mes: int, ano: int) -> ResumoMes:
     gastos = soma("Gasto", 1)
     investido = soma("Investimento", 1)
     return ResumoMes(
+        saldo_anterior=saldo_anterior,
         entradas=round(entradas, 2),
         gastos=round(gastos, 2),
         investido=round(investido, 2),
-        saldo_livre=round(entradas - gastos - investido, 2),
+        saldo_livre=round(saldo_anterior + entradas - gastos - investido, 2),
         a_receber=round(soma("Entrada", 0), 2),
         a_pagar=round(soma("Gasto", 0), 2),
         a_investir=round(soma("Investimento", 0), 2),

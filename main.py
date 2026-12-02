@@ -381,6 +381,7 @@ class InicioView(ViewOria):
         self.valor_saldo = self.criar_moeda(
             tamanho=38, peso=700, cor=BRANCO, espacamento=-1, autoajuste=True)
         self.explicacao = txt("", 13, 400, BRANCO_SUAVE)
+        self.m_saldo_anterior = self.criar_moeda(tamanho=15, peso=600, cor=BRANCO)
         self.m_entradas = self.criar_moeda(tamanho=15, peso=600, cor=BRANCO)
         self.m_gastos = self.criar_moeda(tamanho=15, peso=600, cor=BRANCO)
         self.m_investido = self.criar_moeda(tamanho=15, peso=600, cor=BRANCO)
@@ -392,6 +393,15 @@ class InicioView(ViewOria):
                 spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER,
             )
 
+        self.bloco_saldo_anterior = ft.Column(
+            [
+                linha_resumo("Saldo anterior", BRANCO_SUAVE, self.m_saldo_anterior),
+                ft.Container(height=2),
+            ],
+            spacing=0,
+            visible=False,
+        )
+
         hero = criar_hero(
             ft.Column(
                 [
@@ -399,6 +409,7 @@ class InicioView(ViewOria):
                     self.valor_saldo,
                     self.explicacao,
                     ft.Divider(height=28, thickness=1, color=BRANCO_LINHA),
+                    self.bloco_saldo_anterior,
                     linha_resumo("Entradas", PONTO_ENTRADA, self.m_entradas),
                     ft.Container(height=2),
                     linha_resumo("Gastos", PONTO_GASTO, self.m_gastos),
@@ -437,11 +448,16 @@ class InicioView(ViewOria):
         resumo = logic.calcular_resumo_mes(app.mes, app.ano)
         nome_mes = logic.MESES_PT_BR[app.mes].lower()
         self.valor_saldo.definir(resumo.saldo_livre)
-        self.explicacao.value = (
-            f"Gastos e investimentos passaram das entradas de {nome_mes}."
-            if resumo.saldo_livre < 0
-            else f"Entradas menos gastos e investimentos de {nome_mes}."
-        )
+
+        if resumo.saldo_livre < 0:
+            self.explicacao.value = f"Gastos e investimentos passaram do saldo disponível em {nome_mes}."
+        elif resumo.saldo_anterior != 0:
+            self.explicacao.value = f"Saldo anterior mais entradas, menos gastos e investimentos de {nome_mes}."
+        else:
+            self.explicacao.value = f"Entradas menos gastos e investimentos de {nome_mes}."
+
+        self.m_saldo_anterior.definir(resumo.saldo_anterior)
+        self.bloco_saldo_anterior.visible = resumo.saldo_anterior != 0
         self.m_entradas.definir(resumo.entradas)
         self.m_gastos.definir(resumo.gastos)
         self.m_investido.definir(resumo.investido)

@@ -413,6 +413,28 @@ def totais_do_mes(mes: int, ano: int) -> dict[tuple[str, int], float]:
             (inicio, fim),
         ).fetchall()
         return {(linha["categoria"], linha["efetivada"]): linha["total"] for linha in linhas}
+    
+@_traduz_erros("Não foi possível calcular o saldo anterior.")
+def saldo_acumulado_antes_de(mes: int, ano: int) -> float:
+    """Soma líquida (Entradas - Gastos - Investimentos) efetivada antes do mês."""
+    inicio, _ = _limites_do_mes(mes, ano)
+    with _conexao() as conn:
+        linha = conn.execute(
+            """
+            SELECT COALESCE(SUM(
+                CASE categoria
+                    WHEN 'Entrada' THEN valor
+                    WHEN 'Gasto' THEN -valor
+                    WHEN 'Investimento' THEN -valor
+                    ELSE 0
+                END
+            ), 0) AS saldo
+            FROM transacoes
+            WHERE data < ? AND efetivada = 1
+            """,
+            (inicio,),
+        ).fetchone()
+        return float(linha["saldo"])
 
 
 @_traduz_erros("Não foi possível listar os meses.")
